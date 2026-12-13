@@ -20,7 +20,8 @@ class ApiClient {
 
   final String baseUrl;
   final http.Client _client;
-  static const _timeout = Duration(seconds: 15);
+  // Render gratis tarda ~50 s en despertar el servidor tras estar inactivo.
+  static const _timeout = Duration(seconds: 60);
 
   Future<dynamic> get(String path, [Map<String, String>? query]) {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);

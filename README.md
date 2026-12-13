@@ -46,7 +46,12 @@ Endpoints: `GET /api/health`, `/api/cinemas`, `/api/movies`,
 `/api/movies/:id`, `/api/movies/:id/showtimes?cinemaIds=a,b`,
 `/api/showtimes/:id/seats`, `/api/upcoming`, `POST /api/reservations`.
 
-Para la entrega se puede desplegar en cualquier nube que ejecute Node (Render,
+**Render (configurado):** el repositorio incluye `render.yaml`. En
+[render.com](https://render.com) entra con GitHub, elige *New > Blueprint*,
+selecciona este repositorio y pulsa *Apply*. El plan gratis se duerme tras 15
+minutos sin uso; la primera petición tarda ~50 s (la app espera hasta 60 s).
+
+También se puede desplegar en cualquier nube que ejecute Node (Render,
 Railway, Fly.io, Google Cloud Run…): comando `npm start`, variable
 `TMDB_API_KEY`. El puerto se toma de `PORT`.
 
