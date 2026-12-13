@@ -1,81 +1,116 @@
 # Cartelera Cinemex
 
-Aplicación académica Android desarrollada con Flutter para consultar cartelera
-y simular reservaciones. El proyecto se construye incrementalmente; actualmente
-contiene únicamente la **Fase 0: base del proyecto**.
+Aplicación académica Android (Flutter) para consultar la cartelera de cines
+cercanos, ver detalle y tráiler, simular la compra de boletos y recibir un aviso
+un día antes del estreno de las películas guardadas.
 
-## Requisitos
+## Componentes
 
-- Flutter 3.47.2 (stable)
-- Dart 3.13.2
-- Android SDK compatible con la versión de Flutter instalada
+| Parte | Carpeta | Tecnología |
+|---|---|---|
+| App (front-end) | `lib/` | Flutter 3.47 · Dart 3.13 · Riverpod · go_router |
+| Backend (API REST) | `backend/` | Node.js ≥ 18, sin dependencias externas |
+| Datos de películas | — | [TMDB API](https://developer.themoviedb.org/) (pósters, título en inglés, sinopsis, tráiler) |
 
-## Ejecución
+Cinemex no ofrece una API pública, así que **las películas en cartelera y los
+próximos estrenos vienen de TMDB (región MX)**. Los **cines, horarios, asientos
+y compras son simulados** en el backend. Sin `TMDB_API_KEY`, el backend usa
+una cartelera real fija (diciembre 2026) con pósters enlazados desde TMDB, para
+poder probar todo sin una key.
+
+## Funciones (criterios del proyecto)
+
+1. **Cartelera con pósters y nombre**, solo de películas en **cines cercanos**
+   (≤ 60 km por GPS; si no hay ninguno, los 2 más cercanos). Si se niega el
+   permiso de ubicación, se puede usar Culiacán como respaldo.
+2. **Fechas, horarios y cines** de la película elegida (hoy y 2 días más).
+3. **Nombre en inglés, sinopsis y tráiler** (abre YouTube).
+4. **Compra simulada**: tipo de boleto (adulto, niño, adulto mayor,
+   estudiante), selección de asientos disponibles y total. El precio cambia
+   por tipo y por formato (2D/3D/IMAX). El servidor rechaza asientos ocupados.
+5. **Aviso de estreno**: en la pestaña *Estrenos*, la campana guarda la
+   preferencia y programa una notificación local para el día anterior al
+   estreno a las 10:00. Android la entrega aunque la app esté cerrada
+   (AlarmManager), y se reprograma si se reinicia el teléfono.
+
+## Ejecutar el backend
+
+```bash
+cd backend
+# PowerShell: $env:TMDB_API_KEY="tu_api_key_v3"
+TMDB_API_KEY=tu_api_key_v3 npm start      # http://localhost:8080/api
+npm test
+```
+
+Endpoints: `GET /api/health`, `/api/cinemas`, `/api/movies`,
+`/api/movies/:id`, `/api/movies/:id/showtimes?cinemaIds=a,b`,
+`/api/showtimes/:id/seats`, `/api/upcoming`, `POST /api/reservations`.
+
+Para la entrega se puede desplegar en cualquier nube que ejecute Node (Render,
+Railway, Fly.io, Google Cloud Run…): comando `npm start`, variable
+`TMDB_API_KEY`. El puerto se toma de `PORT`.
+
+> Las reservaciones se guardan en memoria: se pierden al reiniciar el servidor.
+
+**Probar en un teléfono por USB** (sin desplegar): con el backend corriendo,
+`adb reverse tcp:8080 tcp:<PUERTO_DEL_BACKEND>` y compilar con
+`--dart-define=API_BASE_URL=http://localhost:8080/api`. Si otro programa (p. ej.
+Apache de XAMPP) ya usa el 8080, inicia el backend con `PORT=3005`.
+
+## Ejecutar / compilar la app
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
+# Emulador (usa http://10.0.2.2:8080/api por defecto):
 flutter run
+# APK apuntando al backend desplegado:
+flutter build apk --release --dart-define=API_BASE_URL=https://tu-api.com/api
 ```
 
-Para verificar que el artefacto Android puede generarse:
+APK resultante: `build/app/outputs/flutter-apk/app-release.apk`.
 
-```bash
-flutter build apk --debug
-```
+**Windows:** si Gradle falla con `Unable to establish loopback connection`,
+compila con una carpeta temporal corta:
+`$env:TEMP='C:\tmp'; $env:TMP='C:\tmp'; flutter build apk --release`.
 
 ## Arquitectura
 
-La aplicación sigue una organización feature-first. Cada feature incorporará
-solo las capas que tengan una responsabilidad real:
+Feature-first; cada feature tiene solo las capas que usa.
 
 ```text
 lib/
-├── core/
-│   ├── constants/
-│   ├── errors/
-│   ├── routing/
-│   └── theme/
-├── features/
-│   └── home/
-│       └── presentation/
-├── app.dart
-└── main.dart
+├── core/        constants, errors, network (ApiClient), routing, theme, utils, widgets
+└── features/
+    ├── home/      pestañas Cartelera / Estrenos
+    ├── movies/    domain (entidades, proximidad, contratos) · data (API, GPS) · presentation
+    ├── booking/   domain (precios, validación, CreateReservation) · data · presentation
+    └── upcoming/  domain (fecha del aviso, ToggleReminder) · data (API, preferencias + notificaciones) · presentation
+backend/
+├── server.js    rutas HTTP
+└── catalog.js   TMDB + cines/funciones/asientos simulados
 ```
 
-Cuando una feature acceda a datos, la dependencia será:
+Flujo: `Pantalla → provider (Riverpod) → caso de uso / repositorio (contrato)
+→ implementación → ApiClient / plugin`. Las reglas de negocio (cercanía,
+precios, validación de asientos, fecha del aviso) son Dart puro en `domain/` y
+tienen pruebas unitarias.
 
-```text
-Presentation → Use case → Repository (contrato) → Repository (implementación)
-             → Data source
-```
+## Librerías
 
-Las entidades de dominio no dependerán de Flutter ni de serialización. No se
-crean carpetas o abstracciones anticipadamente: `data`, `domain` y sus contratos
-aparecerán cuando exista comportamiento que los necesite.
-
-## Decisiones de la Fase 0
-
-- **Riverpod:** raíz de inyección y manejo de estado mediante `ProviderScope`.
-- **go_router:** rutas declaradas en un único punto.
-- **Material 3:** tema claro y oscuro centralizado.
-- **Errores tipados:** categorías base para red, datos, validación, reglas de
-  negocio e imprevistos.
-- **Environments diferidos:** no hay endpoints ni variables configurables aún;
-  agregar flavors o archivos de entorno en esta fase no resolvería una necesidad.
-- **Android únicamente:** el proyecto inicial no genera plataformas que no
-  forman parte del alcance.
+| Paquete | Uso |
+|---|---|
+| `flutter_riverpod` | estado e inyección de dependencias |
+| `go_router` | rutas centralizadas |
+| `http` | llamadas al backend |
+| `geolocator` | ubicación del usuario |
+| `url_launcher` | abrir el tráiler en YouTube |
+| `shared_preferences` | guardar los estrenos marcados |
+| `flutter_local_notifications` + `timezone` | aviso programado del estreno |
 
 ## Pruebas
 
-`test/app_test.dart` comprueba el arranque dentro de `ProviderScope`, la ruta
-inicial y la aplicación del tema. Las pruebas unitarias de reglas de negocio se
-agregarán junto con las features que introduzcan dichas reglas.
-
-## Alcance pendiente
-
-No se han implementado películas, ubicación, funciones, reservaciones,
-favoritos ni notificaciones. La siguiente fase prevista es **Fase 1: Movies**,
-preferentemente con una fuente de datos controlada mientras se evalúa la
-disponibilidad y restricciones de una fuente de Cinemex.
+- `test/domain_test.dart`: cercanía, precios, validación de compra y fecha del aviso.
+- `test/app_test.dart`: cartelera filtrada, respaldo sin GPS y flujo completo de compra.
+- `backend/catalog.test.js`: funciones por cine y validación de reservaciones.

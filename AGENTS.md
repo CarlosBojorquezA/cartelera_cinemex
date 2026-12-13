@@ -98,14 +98,12 @@ usuario no haya solicitado explícitamente.
 
 ## Estado actual
 
-- La Fase 0 está implementada.
-- No están implementadas películas, ubicación, funciones, reservaciones,
-  favoritos ni notificaciones.
-- La Fase 1 debe comenzar solo cuando el usuario la solicite o apruebe.
-- Para datos de películas, empieza con una fuente controlada/mock mientras se
-  investiga la fuente real; cambiar el datasource no debe afectar dominio o UI.
+- Fases 0 a 5 implementadas: cartelera por cercanía, horarios, detalle con
+  tráiler, compra simulada con asientos y aviso de estreno.
+- Fuente de datos: backend propio en `backend/` (Node, sin dependencias).
+  Películas reales desde TMDB si hay `TMDB_API_KEY`; cines, funciones, asientos
+  y compras simulados. No se hace scraping de Cinemex.
 - Consulta `README.md` para estructura, comandos y decisiones vigentes.
-
 ## Registro de cambios
 
 ### 2026-11-19 — Fase 0: Project Foundation
@@ -126,3 +124,53 @@ usuario no haya solicitado explícitamente.
 - Archivos relevantes: `AGENTS.md`.
 - Validación: revisión manual de consistencia con los requisitos del proyecto.
 - Pendiente: ninguno.
+
+### 2026-11-30 — Fases 1 a 5: proyecto completo
+
+- Resumen: backend REST (TMDB + datos simulados); cartelera filtrada por
+  cercanía (GPS, radio 60 km, respaldo Culiacán); detalle con título en
+  inglés, sinopsis, tráiler y horarios; compra simulada con tipo de boleto,
+  asientos y precios por formato; recordatorio de estreno con notificación
+  local programada (día previo, 10:00) que funciona con la app cerrada.
+- Decisiones: casos de uso solo donde hay reglas (`CreateReservation`,
+  `ToggleReminder`); el resto de providers llama al repositorio. Notificación
+  local inexacta en lugar de FCM (no requiere permiso de alarmas exactas).
+  Reintento automático de Riverpod desactivado. `AppFailure` implementa
+  `Exception` y se agregó `LocationFailure`. `compileSdk` mínimo 37 por los
+  plugins; desugaring activado.
+- Archivos relevantes: `backend/`, `lib/core/{network,utils,widgets}`,
+  `lib/features/{movies,booking,upcoming,home}`, `test/`, `AndroidManifest.xml`,
+  `android/app/build.gradle.kts`, `pubspec.yaml`, `README.md`.
+- Validación: `dart format`, `flutter analyze` sin problemas, `flutter test`
+  (13 pruebas) y `node --test` (2 pruebas) aprobados; `flutter build apk
+  --release` generado (requirió `TEMP` corto en Windows).
+- Pendiente: probar en un dispositivo físico (no hubo emulador); desplegar el
+  backend en la nube y compilar con `--dart-define=API_BASE_URL=...`;
+  obtener una `TMDB_API_KEY`; las reservaciones viven en memoria del servidor.
+
+### 2026-12-01 — Rediseño visual "Dulcería"
+
+- Resumen: tema propio Material 3 claro/oscuro (rojo cubeta como barra
+  superior, amarillo mantequilla solo para lo elegido, Barlow Condensed para
+  títulos y precios con números tabulares). Tablero de precios con puntos guía
+  en boletos, total, cines cercanos y comprobante. Mapa de asientos con pasillo
+  y zoom. Aviso "Cines, horarios y precios simulados" en inicio.
+- Archivos relevantes: `lib/core/theme/app_theme.dart`,
+  `lib/core/widgets/{dulceria,async_states}.dart`, pantallas en
+  `lib/features/*/presentation/`, `assets/fonts/` (Barlow Condensed, OFL),
+  `pubspec.yaml`, `PRODUCT.md`, `.impeccable/surfaces/lib.md`, `test/app_test.dart`.
+- Validación: `dart format`, `flutter analyze` sin problemas, `flutter test`
+  (13 pruebas); revisado en teléfono físico (CPH2709) en tema claro y oscuro;
+  revisión de diseño independiente con disposición "fix", arreglos aplicados.
+- Pendiente: segunda pasada de la revisión de diseño y `DESIGN.md`.
+
+### 2026-12-13 — Pósters reales sin API key
+
+- Resumen: sin `TMDB_API_KEY`, el backend ya no usa películas inventadas sino
+  una cartelera real fija (7 en cartelera, 4 estrenos) tomada de
+  themoviedb.org, con pósters enlazados a `image.tmdb.org` (no se guardan en
+  el repositorio), sinopsis, título en inglés, duración y tráiler.
+- Archivos relevantes: `backend/catalog.js`, `backend/catalog.test.js`.
+- Validación: `node --test` (3 pruebas) aprobado.
+- Pendiente: la lista fija envejece (los estrenos pasados se filtran); con
+  `TMDB_API_KEY` se usa la cartelera en vivo.

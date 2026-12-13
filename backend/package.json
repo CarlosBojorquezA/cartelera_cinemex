@@ -1,0 +1,12 @@
+{
+  "name": "cartelera-cinemex-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API de la app Cartelera Cinemex: películas (TMDB) y funciones/asientos simulados.",
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
