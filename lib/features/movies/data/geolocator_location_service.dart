@@ -33,6 +33,9 @@ class GeolocatorLocationService implements LocationService {
       );
       return GeoPoint(position.latitude, position.longitude);
     } on TimeoutException catch (e) {
+      // Bajo techo el GPS puede no responder: usar la última ubicación conocida.
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return GeoPoint(last.latitude, last.longitude);
       throw LocationFailure('No se pudo obtener tu ubicación.', cause: e);
     } on LocationServiceDisabledException catch (e) {
       throw LocationFailure('Activa la ubicación del teléfono.', cause: e);

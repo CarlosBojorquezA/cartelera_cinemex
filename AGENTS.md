@@ -185,5 +185,8 @@ usuario no haya solicitado explícitamente.
 - Validación: `/api/health`, `/api/cinemas`, `/api/movies` y `/api/upcoming`
   responden 200 desde Render; `flutter analyze` y `flutter test` (13) aprobados;
   APK release compilado e instalado en el teléfono físico.
+- Corrección: si el GPS no responde en 20 s (bajo techo), se usa la última
+  ubicación conocida del teléfono antes de mostrar el error
+  (`lib/features/movies/data/geolocator_location_service.dart`).
 - Pendiente: las reservaciones viven en memoria y se pierden cuando Render
   duerme el servicio.
