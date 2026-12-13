@@ -174,3 +174,16 @@ usuario no haya solicitado explícitamente.
 - Validación: `node --test` (3 pruebas) aprobado.
 - Pendiente: la lista fija envejece (los estrenos pasados se filtran); con
   `TMDB_API_KEY` se usa la cartelera en vivo.
+
+### 2026-12-13 — Backend en la nube (Render)
+
+- Resumen: `render.yaml` (Blueprint, plan gratis) despliega `backend/` en
+  https://cartelera-cinemex-api.onrender.com. La app usa esa URL por defecto y
+  espera hasta 60 s para cubrir el arranque en frío del plan gratis.
+- Archivos relevantes: `render.yaml`, `lib/core/constants/app_constants.dart`,
+  `lib/core/network/api_client.dart`, `README.md`.
+- Validación: `/api/health`, `/api/cinemas`, `/api/movies` y `/api/upcoming`
+  responden 200 desde Render; `flutter analyze` y `flutter test` (13) aprobados;
+  APK release compilado e instalado en el teléfono físico.
+- Pendiente: las reservaciones viven en memoria y se pierden cuando Render
+  duerme el servicio.

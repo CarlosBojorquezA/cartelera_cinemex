@@ -68,10 +68,12 @@ Apache de XAMPP) ya usa el 8080, inicia el backend con `PORT=3005`.
 flutter pub get
 flutter analyze
 flutter test
-# Emulador (usa http://10.0.2.2:8080/api por defecto):
+# Por defecto la app usa el backend en Render:
+# https://cartelera-cinemex-api.onrender.com/api
 flutter run
-# APK apuntando al backend desplegado:
-flutter build apk --release --dart-define=API_BASE_URL=https://tu-api.com/api
+flutter build apk --release
+# Con el backend local en el emulador:
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api
 ```
 
 APK resultante: `build/app/outputs/flutter-apk/app-release.apk`.
