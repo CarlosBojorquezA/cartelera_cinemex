@@ -201,7 +201,7 @@ class _ShowtimesState extends ConsumerState<_Showtimes> {
       ),
       data: (list) {
         if (list.isEmpty || catalog == null) {
-          return const Text('No hay funciones disponibles en cines cercanos.');
+          return const Text('Aún no hay funciones en cines cercanos.');
         }
         final days = <DateTime>{
           for (final s in list)

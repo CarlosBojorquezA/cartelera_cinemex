@@ -62,12 +62,14 @@ class _BookingPageState extends ConsumerState<BookingPage> {
     setState(() => _submitting = true);
     try {
       final reservation = await ref.read(createReservationProvider)(
-        showtimeId: _showtime.id,
-        format: _showtime.format,
+        showtime: _showtime,
+        movieTitle: widget.args.movieTitle,
+        cinemaName: widget.args.cinemaName,
         tickets: _tickets,
         seats: _seats,
         seatMap: map,
       );
+      ref.invalidate(purchasedTicketsProvider);
       if (!mounted) return;
       setState(() => _submitting = false);
       await showDialog<void>(
@@ -124,7 +126,16 @@ class _BookingPageState extends ConsumerState<BookingPage> {
           ],
         ),
       );
-      if (mounted) context.goNamed(AppRoute.home.name);
+      if (!mounted) return;
+      // El messenger de la app sobrevive a la navegación: el aviso se ve en inicio.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pago simulado realizado. Tu boleto está en «Tus boletos».',
+          ),
+        ),
+      );
+      context.goNamed(AppRoute.home.name);
     } on AppFailure catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

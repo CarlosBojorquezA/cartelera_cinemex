@@ -64,16 +64,21 @@ const MOCK_NOW = [
   { id: 1117898, title: 'El gato con sombrero', originalTitle: 'The Cat in the Hat', poster: '5rS3PbnARmbbL3LiLhEX3Tr0l6k.jpg', runtime: 108, trailerKey: 'O64eGC9l9Ig', overview: 'Un astuto gato lleva el caos con sus travesuras a la vida de un par de hermanos que lidian con su mudanza a una nueva ciudad.' },
 ];
 
+const MOCK_UPCOMING = [
+  { id: 1003596, title: 'Avengers: Doomsday', originalTitle: 'Avengers: Doomsday', releaseDate: '2026-12-16', poster: '7WU8xhLhiCYuRB2VcBnUMvo6kST.jpg', runtime: 165, trailerKey: 'ygcH16d4v2w', overview: 'Los queridos héroes de tres universos distintos se ven arrastrados hacia una colisión mortal donde enfrentarán una amenaza existencial como ninguna otra que hayan encontrado.' },
+  { id: 1170608, title: 'Duna: Parte tres', originalTitle: 'Dune: Part Three', releaseDate: '2026-12-17', poster: 'qvbjgZjq4DPNHX2LGaXO6wGrchm.jpg', runtime: 150, trailerKey: 'Bv3Odij90K4', overview: 'Como emperador, Paul Atreides se enfrenta a las consecuencias de su ascenso al poder, mientras conspiraciones políticas y una guerra santa que abarca toda la galaxia amenazan el futuro que solo él puede prever.' },
+  { id: 1260649, title: 'Jumanji: En el mundo real', originalTitle: 'Jumanji: Open World', releaseDate: '2026-12-25', poster: 'r4C2q6ejnjGmi55WEZtHSFqwFE.jpg', runtime: 121, trailerKey: 'iizTYuNtoSY', overview: 'El juego ha roto los límites de la consola para desatar el caos en nuestro propio mundo, y los héroes de Jumanji tendrán que jugar la partida aquí.' },
+  { id: 1300926, title: 'Angry Birds 3: La Película', originalTitle: 'The Angry Birds Movie 3', releaseDate: '2026-12-31', poster: 'Ac6pEfyqB2Aqvw5VQ2gYwESWHNz.jpg', runtime: 96, trailerKey: 'qI_JqLRJh74', overview: 'Un Angry Bird se enfrentará al mayor reto de su vida, la paternidad... y, de paso, salvará el mundo.' },
+];
+
 function mockUpcoming() {
   const today = localDate(0);
-  return [
-    { id: 1003596, title: 'Avengers: Doomsday', releaseDate: '2026-12-16', poster: '7WU8xhLhiCYuRB2VcBnUMvo6kST.jpg' },
-    { id: 1170608, title: 'Duna: Parte tres', releaseDate: '2026-12-17', poster: 'qvbjgZjq4DPNHX2LGaXO6wGrchm.jpg' },
-    { id: 1260649, title: 'Jumanji: En el mundo real', releaseDate: '2026-12-25', poster: 'r4C2q6ejnjGmi55WEZtHSFqwFE.jpg' },
-    { id: 1300926, title: 'Angry Birds 3: La Película', releaseDate: '2026-12-31', poster: 'Ac6pEfyqB2Aqvw5VQ2gYwESWHNz.jpg' },
-  ]
-    .filter((m) => m.releaseDate > today)
-    .map(({ poster, ...m }) => ({ ...m, posterUrl: img('/' + poster) }));
+  return MOCK_UPCOMING.filter((m) => m.releaseDate > today).map((m) => ({
+    id: m.id,
+    title: m.title,
+    releaseDate: m.releaseDate,
+    posterUrl: img('/' + m.poster),
+  }));
 }
 
 const cache = new Map();
@@ -110,9 +115,9 @@ async function nowPlaying() {
 
 async function movieDetail(id) {
   if (!TMDB_KEY) {
-    const m = MOCK_NOW.find((x) => x.id === id);
+    const m = [...MOCK_NOW, ...MOCK_UPCOMING].find((x) => x.id === id);
     if (!m) return null;
-    return { id, title: m.title, englishTitle: m.originalTitle, overview: m.overview, posterUrl: img('/' + m.poster), backdropUrl: null, trailerYoutubeKey: m.trailerKey, releaseDate: null, runtimeMinutes: m.runtime };
+    return { id, title: m.title, englishTitle: m.originalTitle, overview: m.overview, posterUrl: img('/' + m.poster), backdropUrl: null, trailerYoutubeKey: m.trailerKey, releaseDate: m.releaseDate || null, runtimeMinutes: m.runtime };
   }
   let es;
   try {
@@ -148,6 +153,12 @@ async function upcoming() {
 }
 
 // ---------- Funciones y asientos (simulados) ----------
+
+// Solo hay funciones para películas en cartelera (un estreno aún no tiene).
+async function showtimesForMovie(movieId, cinemaIds) {
+  const playing = (await nowPlaying()).some((m) => m.id === movieId);
+  return playing ? showtimes(movieId, cinemaIds) : [];
+}
 
 function showtimes(movieId, cinemaIds, now = new Date()) {
   const allowed = new Set(cinemaIdsFor(movieId));
@@ -215,4 +226,4 @@ function reserve({ showtimeId, seats, ticketCount }) {
   return { reservation: { code, showtimeId, seats } };
 }
 
-module.exports = { CINEMAS, cinemaIdsFor, nowPlaying, movieDetail, upcoming, showtimes, seatMap, reserve, localDate };
+module.exports = { CINEMAS, cinemaIdsFor, nowPlaying, movieDetail, upcoming, showtimes, showtimesForMovie, seatMap, reserve, localDate };

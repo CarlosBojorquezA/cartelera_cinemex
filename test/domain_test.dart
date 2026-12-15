@@ -71,12 +71,22 @@ void main() {
       expect(check({TicketType.adulto: 2}, {'A2', 'B4'}), isNull);
     });
 
+    final showtime = Showtime(
+      id: 's',
+      movieId: 1,
+      cinemaId: 'cul',
+      startsAt: DateTime(2026, 12, 20, 18),
+      format: '2D',
+    );
+
     test('CreateReservation no llama al servidor si la compra es inválida', () {
       final repo = _FakeBookingRepository();
+      final store = _MemoryTicketStore();
       expect(
-        CreateReservation(repo)(
-          showtimeId: 's',
-          format: '2D',
+        CreateReservation(repo, store)(
+          showtime: showtime,
+          movieTitle: 'X',
+          cinemaName: 'C',
           tickets: {TicketType.adulto: 1},
           seats: {'A1'},
           seatMap: map,
@@ -84,22 +94,27 @@ void main() {
         throwsA(isA<ValidationFailure>()),
       );
       expect(repo.calls, 0);
+      expect(store.saved, isEmpty);
     });
 
     test(
-      'CreateReservation devuelve código, asientos ordenados y total',
+      'CreateReservation guarda el boleto con asientos ordenados y total',
       () async {
-        final repo = _FakeBookingRepository();
-        final r = await CreateReservation(repo)(
-          showtimeId: 's',
-          format: '2D',
-          tickets: {TicketType.estudiante: 2},
+        final store = _MemoryTicketStore();
+        final t = await CreateReservation(_FakeBookingRepository(), store)(
+          showtime: showtime,
+          movieTitle: 'Película',
+          cinemaName: 'Cine',
+          tickets: {TicketType.estudiante: 2, TicketType.nino: 0},
           seats: {'B1', 'A2'},
           seatMap: map,
         );
-        expect(r.code, 'CMX-1');
-        expect(r.seats, ['A2', 'B1']);
-        expect(r.total, 140);
+        expect(t.code, 'CMX-1');
+        expect(t.seats, ['A2', 'B1']);
+        expect(t.total, 140);
+        expect(t.tickets, {TicketType.estudiante: 2});
+        expect(t.startsAt, showtime.startsAt);
+        expect(store.saved.single.code, 'CMX-1');
       },
     );
   });
@@ -151,6 +166,16 @@ class _FakeBookingRepository implements BookingRepository {
     required List<String> seats,
     required int ticketCount,
   }) async => 'CMX-${++calls}';
+}
+
+class _MemoryTicketStore implements TicketStore {
+  final saved = <PurchasedTicket>[];
+
+  @override
+  Future<void> add(PurchasedTicket ticket) async => saved.add(ticket);
+
+  @override
+  Future<List<PurchasedTicket>> all() async => saved.reversed.toList();
 }
 
 class _FakeReminders implements ReminderRepository {

@@ -190,3 +190,21 @@ usuario no haya solicitado explícitamente.
   (`lib/features/movies/data/geolocator_location_service.dart`).
 - Pendiente: las reservaciones viven en memoria y se pierden cuando Render
   duerme el servicio.
+
+### 2026-12-14 — Detalle desde Estrenos, aviso de pago y "Tus boletos"
+
+- Resumen: tocar un estreno abre el mismo detalle que en Cartelera; el
+  backend da detalle de los estrenos y no genera funciones para películas
+  fuera de cartelera (`showtimesForMovie`). Tras el pago aparece un aviso
+  "Pago simulado realizado". Nueva pestaña "Tus boletos": `CreateReservation`
+  guarda un `PurchasedTicket` (sustituye a `Reservation`) en el teléfono
+  mediante el contrato `TicketStore` (`LocalTicketStore`, shared_preferences).
+- Archivos relevantes: `backend/{catalog,server,catalog.test}.js`,
+  `lib/features/booking/{domain/booking.dart,data/local_ticket_store.dart,presentation/{booking_page,booking_providers,tickets_tab}.dart}`,
+  `lib/features/home/presentation/pages/home_page.dart`,
+  `lib/features/upcoming/presentation/upcoming_tab.dart`,
+  `lib/features/movies/presentation/pages/movie_detail_page.dart`, `test/`.
+- Validación: `dart format`, `flutter analyze` sin problemas, `flutter test`
+  (15 pruebas) y `node --test` (4 pruebas) aprobados.
+- Pendiente: los boletos se guardan solo en el teléfono (se pierden al
+  desinstalar la app).

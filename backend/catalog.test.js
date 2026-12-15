@@ -27,6 +27,13 @@ test('reservar valida y marca asientos como ocupados', () => {
   assert.match(catalog.reserve({ showtimeId: s.id, seats: free, ticketCount: 2 }).error, /ocupados/);
 });
 
+test('un estreno tiene detalle pero aún no tiene funciones', async () => {
+  const all = catalog.CINEMAS.map((c) => c.id);
+  assert.equal((await catalog.showtimesForMovie(1003596, all)).length, 0);
+  assert.ok((await catalog.showtimesForMovie(1300968, all)).length > 0);
+  assert.equal((await catalog.movieDetail(1003596)).englishTitle, 'Avengers: Doomsday');
+});
+
 test('sin key de TMDB, las películas traen póster y los estrenos son futuros', async () => {
   const now = await catalog.nowPlaying();
   assert.ok(now.every((m) => m.posterUrl?.startsWith('https://image.tmdb.org/')));

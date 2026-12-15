@@ -1,4 +1,5 @@
 import 'package:cartelera_cinemex/core/errors/app_failure.dart';
+import 'package:cartelera_cinemex/core/routing/app_router.dart';
 import 'package:cartelera_cinemex/core/theme/app_theme.dart';
 import 'package:cartelera_cinemex/core/utils/date_format.dart';
 import 'package:cartelera_cinemex/core/widgets/async_states.dart';
@@ -6,6 +7,7 @@ import 'package:cartelera_cinemex/features/upcoming/domain/upcoming.dart';
 import 'package:cartelera_cinemex/features/upcoming/presentation/upcoming_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class UpcomingTab extends ConsumerWidget {
   const UpcomingTab({super.key});
@@ -94,57 +96,64 @@ class _UpcomingCard extends ConsumerWidget {
         .difference(DateTime(now.year, now.month, now.day))
         .inDays;
     return Card(
-      child: Row(
-        children: [
-          SizedBox(
-            width: 84,
-            height: 126,
-            child: PosterImage(url: movie.posterUrl, title: movie.title),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(movie.title, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 6),
-                Text(
-                  formatDate(movie.releaseDate, withYear: true),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  daysLeft == 1 ? 'Mañana' : 'En $daysLeft días',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.tertiary,
-                    fontFeatures: AppTheme.tabular,
-                  ),
-                ),
-              ],
+      child: InkWell(
+        // Mismo detalle que en Cartelera (sin funciones hasta el estreno).
+        onTap: () => context.pushNamed(
+          AppRoute.movie.name,
+          pathParameters: {'id': '${movie.id}'},
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 84,
+              height: 126,
+              child: PosterImage(url: movie.posterUrl, title: movie.title),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: IconButton(
-              tooltip: saved ? 'Quitar recordatorio' : 'Avisarme del estreno',
-              isSelected: saved,
-              style: IconButton.styleFrom(
-                backgroundColor: saved
-                    ? theme.colorScheme.secondary
-                    : theme.colorScheme.surfaceContainerHigh,
-                foregroundColor: saved
-                    ? theme.colorScheme.onSecondary
-                    : theme.colorScheme.onSurface,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(movie.title, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 6),
+                  Text(
+                    formatDate(movie.releaseDate, withYear: true),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    daysLeft == 1 ? 'Mañana' : 'En $daysLeft días',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.tertiary,
+                      fontFeatures: AppTheme.tabular,
+                    ),
+                  ),
+                ],
               ),
-              onPressed: reminders.isLoading
-                  ? null
-                  : () => _toggle(context, ref),
-              icon: const Icon(Icons.notifications_none),
-              selectedIcon: const Icon(Icons.notifications_active),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                tooltip: saved ? 'Quitar recordatorio' : 'Avisarme del estreno',
+                isSelected: saved,
+                style: IconButton.styleFrom(
+                  backgroundColor: saved
+                      ? theme.colorScheme.secondary
+                      : theme.colorScheme.surfaceContainerHigh,
+                  foregroundColor: saved
+                      ? theme.colorScheme.onSecondary
+                      : theme.colorScheme.onSurface,
+                ),
+                onPressed: reminders.isLoading
+                    ? null
+                    : () => _toggle(context, ref),
+                icon: const Icon(Icons.notifications_none),
+                selectedIcon: const Icon(Icons.notifications_active),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

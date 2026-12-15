@@ -1,4 +1,5 @@
 import 'package:cartelera_cinemex/core/errors/app_failure.dart';
+import 'package:cartelera_cinemex/features/movies/domain/entities.dart';
 
 enum TicketType {
   adulto('Adulto'),
@@ -87,16 +88,31 @@ ValidationFailure? validateBooking({
   return null;
 }
 
-class Reservation {
-  const Reservation({
+/// Boleto comprado (simulado), con lo necesario para mostrarlo después.
+class PurchasedTicket {
+  const PurchasedTicket({
     required this.code,
+    required this.movieTitle,
+    required this.cinemaName,
+    required this.startsAt,
+    required this.format,
     required this.seats,
+    required this.tickets,
     required this.total,
+    required this.purchasedAt,
   });
 
   final String code;
+  final String movieTitle;
+  final String cinemaName;
+  final DateTime startsAt;
+  final String format;
   final List<String> seats;
+
+  /// Solo los tipos con al menos un boleto.
+  final Map<TicketType, int> tickets;
   final int total;
+  final DateTime purchasedAt;
 }
 
 abstract interface class BookingRepository {
@@ -108,18 +124,29 @@ abstract interface class BookingRepository {
   });
 }
 
-/// Caso de uso: valida localmente y confirma con el servidor (simulación).
+/// Boletos comprados guardados en el teléfono.
+abstract interface class TicketStore {
+  /// Del más reciente al más antiguo.
+  Future<List<PurchasedTicket>> all();
+  Future<void> add(PurchasedTicket ticket);
+}
+
+/// Caso de uso: valida localmente, confirma con el servidor (simulación) y
+/// guarda el boleto en "Tus boletos".
 class CreateReservation {
-  const CreateReservation(this._repository);
+  const CreateReservation(this._repository, this._store);
 
   final BookingRepository _repository;
+  final TicketStore _store;
 
-  Future<Reservation> call({
-    required String showtimeId,
-    required String format,
+  Future<PurchasedTicket> call({
+    required Showtime showtime,
+    required String movieTitle,
+    required String cinemaName,
     required Map<TicketType, int> tickets,
     required Set<String> seats,
     required SeatMap seatMap,
+    DateTime? now,
   }) async {
     final failure = validateBooking(
       tickets: tickets,
@@ -129,14 +156,25 @@ class CreateReservation {
     if (failure != null) throw failure;
     final sortedSeats = seats.toList()..sort();
     final code = await _repository.reserve(
-      showtimeId: showtimeId,
+      showtimeId: showtime.id,
       seats: sortedSeats,
       ticketCount: ticketCount(tickets),
     );
-    return Reservation(
+    final ticket = PurchasedTicket(
       code: code,
+      movieTitle: movieTitle,
+      cinemaName: cinemaName,
+      startsAt: showtime.startsAt,
+      format: showtime.format,
       seats: sortedSeats,
-      total: totalPrice(tickets, format),
+      tickets: {
+        for (final e in tickets.entries)
+          if (e.value > 0) e.key: e.value,
+      },
+      total: totalPrice(tickets, showtime.format),
+      purchasedAt: now ?? DateTime.now(),
     );
+    await _store.add(ticket);
+    return ticket;
   }
 }

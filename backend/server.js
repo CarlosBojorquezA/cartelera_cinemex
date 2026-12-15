@@ -47,7 +47,7 @@ async function route(req, res) {
     }
     if (c === 'showtimes') {
       const ids = (url.searchParams.get('cinemaIds') || '').split(',').filter(Boolean);
-      return send(res, 200, catalog.showtimes(id, ids));
+      return send(res, 200, await catalog.showtimesForMovie(id, ids));
     }
   }
 

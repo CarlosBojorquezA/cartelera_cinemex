@@ -84,7 +84,35 @@ class _FakeBooking implements BookingRepository {
 
 class _FakeUpcoming implements UpcomingRepository {
   @override
-  Future<List<UpcomingMovie>> getUpcoming() async => [];
+  Future<List<UpcomingMovie>> getUpcoming() async => [
+    UpcomingMovie(
+      id: 1,
+      title: 'Estreno Próximo',
+      posterUrl: null,
+      releaseDate: DateTime.now().add(const Duration(days: 10)),
+    ),
+  ];
+}
+
+class _FakeReminders implements ReminderRepository {
+  @override
+  Future<Set<int>> savedIds() async => {};
+
+  @override
+  Future<void> save(UpcomingMovie movie, DateTime at) async {}
+
+  @override
+  Future<void> remove(int movieId) async {}
+}
+
+class _MemoryTicketStore implements TicketStore {
+  final _saved = <PurchasedTicket>[];
+
+  @override
+  Future<void> add(PurchasedTicket ticket) async => _saved.add(ticket);
+
+  @override
+  Future<List<PurchasedTicket>> all() async => _saved.reversed.toList();
 }
 
 Widget _app({bool locationFails = false}) => ProviderScope(
@@ -95,7 +123,9 @@ Widget _app({bool locationFails = false}) => ProviderScope(
       _FakeLocation(fail: locationFails),
     ),
     bookingRepositoryProvider.overrideWithValue(_FakeBooking()),
+    ticketStoreProvider.overrideWithValue(_MemoryTicketStore()),
     upcomingRepositoryProvider.overrideWithValue(_FakeUpcoming()),
+    reminderRepositoryProvider.overrideWithValue(_FakeReminders()),
   ],
   child: const CinemexApp(),
 );
@@ -182,5 +212,35 @@ void main() {
     await tester.tap(find.text('Listo'));
     await tester.pumpAndSettle();
     expect(find.text('Cines cerca de ti'), findsOneWidget);
+    expect(find.textContaining('Pago simulado realizado'), findsOneWidget);
+
+    // El boleto aparece en "Tus boletos" con su detalle.
+    await tester.tap(find.text('Boletos'));
+    await tester.pumpAndSettle();
+    expect(find.text('PELÍCULA CERCANA'), findsWidgets);
+    expect(find.text('CMX-TEST'), findsOneWidget);
+    expect(find.text('A2'), findsOneWidget);
+    expect(find.text('1 Niño'), findsOneWidget);
+  });
+
+  testWidgets('tocar un estreno abre su detalle', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Estrenos'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Estreno Próximo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Título en inglés: Nearby Movie'), findsOneWidget);
+  });
+
+  testWidgets('sin compras, "Tus boletos" muestra el estado vacío', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Boletos'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Aún no tienes boletos'), findsOneWidget);
   });
 }
